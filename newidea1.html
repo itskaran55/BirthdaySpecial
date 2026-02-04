@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rutvi's Masterpiece Studio | 2026</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Outfit:wght@300;600;900&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body,
+        html {
+            width: 100%;
+            height: 100%;
+            background: #ffffff;
+            font-family: 'Outfit', sans-serif;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        /* --- STAGE 1: AUTO-TILTING REAL QR --- */
+        #entrance-portal {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            background: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            perspective: 1200px;
+        }
+
+        .realistic-qr {
+            width: 250px;
+            height: 250px;
+            background: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #ddd;
+            display: grid;
+            grid-template-columns: repeat(25, 1fr);
+            gap: 1px;
+            box-shadow: 0 40px 100px rgba(0, 0, 0, 0.1);
+        }
+
+        .qr-pixel {
+            background: #000;
+        }
+
+        .qr-eye {
+            grid-column: span 7;
+            grid-row: span 7;
+            border: 9px solid #000;
+            background: #fff;
+            position: relative;
+        }
+
+        .qr-eye::after {
+            content: '';
+            position: absolute;
+            inset: 5px;
+            background: #000;
+        }
+
+        /* --- UI OVERLAY --- */
+        #ui {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .speech-bubble {
+            position: absolute;
+            top: 32%;
+            left: 15%;
+            transform: scale(0);
+            background: #fff;
+            padding: 18px 28px;
+            border-radius: 25px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            border-left: 6px solid #ff85a1;
+            max-width: 240px;
+            z-index: 100;
+        }
+
+        .speech-bubble b {
+            display: block;
+            font-family: 'Dancing Script';
+            font-size: 1.6rem;
+            color: #ff4d79;
+            margin-bottom: 5px;
+        }
+
+        #desc-overlay {
+            position: fixed;
+            bottom: 110px;
+            left: 50%;
+            transform: translateX(-50%) translateY(50px);
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(15px);
+            padding: 20px 35px;
+            border-radius: 20px;
+            border: 1px solid #ff85a1;
+            color: #333;
+            text-align: center;
+            opacity: 0;
+            transition: 0.5s;
+            z-index: 50;
+            width: 85%;
+            max-width: 420px;
+        }
+
+        #back-btn {
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%) translateY(150px);
+            background: #ff85a1;
+            color: #fff;
+            padding: 16px 45px;
+            border-radius: 100px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            cursor: pointer;
+            pointer-events: all;
+            z-index: 2100;
+            border: none;
+            box-shadow: 0 15px 35px rgba(255, 133, 161, 0.3);
+            text-transform: uppercase;
+            font-size: 0.85rem;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="entrance-portal">
+        <div class="realistic-qr" id="qr-element">
+            <div class="qr-eye" style="grid-area: 1/1/8/8"></div>
+            <div class="qr-eye" style="grid-area: 1/19/8/26"></div>
+            <div class="qr-eye" style="grid-area: 19/1/26/8"></div>
+            <div class="qr-pixel" style="grid-area: 12/12/15/15"></div>
+            <div class="qr-pixel" style="grid-area: 5/10/8/12"></div>
+        </div>
+    </div>
+
+    <div id="canvas-container"></div>
+    <div id="ui">
+        <div class="speech-bubble" id="speech"><b>Hi Rutvi! ✨</b>Welcome to my memory studio. Tap a photo!</div>
+    </div>
+
+    <div id="desc-overlay">
+        <h2 id="desc-title" style="font-family: 'Dancing Script'; font-size: 2.2rem; color: #ff4d79;"></h2>
+        <p id="desc-text" style="font-size: 1rem; color: #555; margin-top: 5px;"></p>
+    </div>
+
+    <button id="back-btn" onclick="resetStudio()">Return to Studio</button>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <script>
+        const photoData = [
+            { url: "img3.jpeg", title: "Best Times", desc: "This laugh is my favorite memory.\nHappy birthday to my amazing sister." },
+            { url: "img2.jpeg", title: "The Bond", desc: "Always side by side, no matter the distance.\nBuilt to last a lifetime." },
+            { url: "img1.jpeg", title: "Childhood", desc: "From childhood mischief to big dreams.\nSo proud of who you are today." },
+            { url: "img5.jpeg", title: "Trolling Partners", desc: "You’re my safe place, my constant,\nand my favorite person to share life with." },
+            { url: "img11.jpeg", title: "Always", desc: "Never let that sparkle go away.\nYou light up every room you enter." },
+            { url: "img4.jpeg", title: "Joy", desc: "Inside jokes and late night talks.\nHere's to a thousand more." },
+            { url: "img12.jpeg", title: "Magic", desc: "Ordinary days made special by you.\nHope your year is full of wonders." },
+            { url: "img8.jpeg", title: "Together", desc: "I will always have your back, Kariiiii.\nIn every step you take." },
+            { url: "img9.jpeg", title: "HBD Karlaaa!", desc: "Today is your day, celebrate it well!\nYou deserve the world and more." }
+        ];
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xfcfcfc);
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        const world = new THREE.Group();
+        scene.add(world);
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+        const light = new THREE.DirectionalLight(0xffffff, 1.2);
+        light.position.set(10, 20, 20); light.castShadow = true;
+        scene.add(light);
+
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshStandardMaterial({ color: 0xd2b48c }));
+        floor.rotation.x = -Math.PI / 2; floor.position.y = -10; world.add(floor);
+        const wall = new THREE.Mesh(new THREE.PlaneGeometry(100, 80), new THREE.MeshStandardMaterial({ color: 0xf5f5f5 }));
+        wall.position.z = -20; world.add(wall);
+
+        const frames = [];
+        const loader = new THREE.TextureLoader();
+        for (let i = 0; i < 9; i++) {
+            const row = Math.floor(i / 3);
+            const col = i % 3;
+            const frame = new THREE.Mesh(new THREE.BoxGeometry(7, 9, 0.4), new THREE.MeshStandardMaterial({ map: loader.load(photoData[i].url) }));
+            frame.position.set((col - 1) * 10, (1 - row) * 12 + 6, -19.5);
+            frame.userData = photoData[i];
+            world.add(frame); frames.push(frame);
+        }
+
+        // --- THE BOY, THE CHAIR, THE MAC ---
+        const desk = new THREE.Mesh(new THREE.BoxGeometry(25, 1, 12), new THREE.MeshStandardMaterial({ color: 0x5d4037 }));
+        desk.position.set(0, -6, 2); world.add(desk);
+
+        // MACBOOK ON TABLE
+        const mac = new THREE.Group();
+        const macBase = new THREE.Mesh(new THREE.BoxGeometry(6, 0.1, 4), new THREE.MeshStandardMaterial({ color: 0xcccccc }));
+        const macScreen = new THREE.Mesh(new THREE.BoxGeometry(6, 4, 0.1), new THREE.MeshStandardMaterial({ color: 0x333333 }));
+        macScreen.position.set(0, 2, -2); macScreen.rotation.x = 0.2;
+        mac.add(macBase, macScreen); mac.position.set(0, -5.5, 5); world.add(mac);
+
+        // CHAIR WITH LOWER BACK TO SHOW HEAD
+        const chair = new THREE.Group();
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(6, 1, 6), new THREE.MeshStandardMaterial({ color: 0x222222 }));
+        const back = new THREE.Mesh(new THREE.BoxGeometry(6, 6, 1), new THREE.MeshStandardMaterial({ color: 0x222222 }));
+        back.position.set(0, 3, 3); chair.add(seat, back);
+        chair.position.set(0, -11, 11); world.add(chair);
+
+        // BOY (HEAD VISIBLE)
+        const boy = new THREE.Group();
+        const head = new THREE.Mesh(new THREE.SphereGeometry(1.4, 32, 32), new THREE.MeshStandardMaterial({ color: 0xdbac88 }));
+        const hp = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.4, 16, 100), new THREE.MeshStandardMaterial({ color: 0x111111 }));
+        hp.rotation.y = Math.PI / 2; head.add(hp);
+        const body = new THREE.Mesh(new THREE.CapsuleGeometry(1.6, 4, 4, 8), new THREE.MeshStandardMaterial({ color: 0x444444 }));
+        head.position.y = 3.5; boy.add(body, head);
+        boy.position.set(0, -9.2, 11); boy.rotation.y = Math.PI; world.add(boy);
+
+        camera.position.set(0, 5, 55);
+
+        // --- AUTOMATED ENTRANCE ---
+        window.onload = () => {
+            setTimeout(() => {
+                const tl = gsap.timeline();
+                tl.to("#qr-element", { rotationX: -20, rotationY: 20, duration: 1 })
+                    .to("#qr-element", { x: window.innerWidth, opacity: 0, duration: 1, ease: "power2.in" })
+                    .to("#entrance-portal", { opacity: 0, pointerEvents: "none", duration: 1 })
+                    .to("#speech", { scale: 1, duration: 0.6 });
+            }, 1000);
+        };
+
+        window.addEventListener('mousedown', (e) => {
+            const mouse = new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+            const raycaster = new THREE.Raycaster(); raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(frames);
+            if (intersects.length > 0) {
+                const f = intersects[0].object;
+                gsap.to(camera.position, { x: f.position.x, y: f.position.y, z: -4, duration: 2, ease: "expo.inOut" });
+                gsap.to("#back-btn", { y: 0, duration: 0.6 });
+                gsap.to("#speech", { opacity: 0 });
+                document.getElementById('desc-title').innerText = f.userData.title;
+                document.getElementById('desc-text').innerText = f.userData.desc;
+                gsap.to("#desc-overlay", { opacity: 1, y: 0, duration: 0.8, delay: 1.2 });
+            }
+        });
+
+        function resetStudio() {
+            gsap.to(camera.position, { x: 0, y: 5, z: 55, duration: 2, ease: "expo.inOut" });
+            gsap.to("#back-btn", { y: 150, duration: 0.4 });
+            gsap.to("#speech", { opacity: 1, duration: 0.5 });
+            gsap.to("#desc-overlay", { opacity: 0, y: 50, duration: 0.4 });
+        }
+
+        window.addEventListener('mousemove', (e) => {
+            const x = (e.clientX / window.innerWidth - 0.5);
+            const y = (e.clientY / window.innerHeight - 0.5);
+            if (camera.position.z > 10) {
+                gsap.to(world.rotation, { y: x * 0.1, x: y * 0.05, duration: 1.5 });
+                gsap.to(head.rotation, { y: Math.PI + (x * 0.6), x: y * 0.3, duration: 0.5 });
+            }
+        });
+
+        function animate() { requestAnimationFrame(animate); renderer.render(scene, camera); }
+        animate();
+    </script>
+</body>
+
+</html>
